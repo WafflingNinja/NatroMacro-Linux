@@ -1,0 +1,273 @@
+# Per-field gather defaults, imported from upstream NatroMacro nm_importFieldDefaults().
+
+["Sunflower"]
+pattern = "CornerXSnake"
+size = "M"
+width = 4
+camera = "None"
+turns = 1
+sprinkler = "Upper Left"
+distance = 8
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Dandelion"]
+pattern = "CornerXSnake"
+size = "M"
+width = 6
+camera = "None"
+turns = 1
+sprinkler = "Upper Left"
+distance = 10
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Mushroom"]
+pattern = "CornerXSnake"
+size = "M"
+width = 2
+camera = "None"
+turns = 1
+sprinkler = "Upper Left"
+distance = 8
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Blue Flower"]
+pattern = "CornerXSnake"
+size = "M"
+width = 7
+camera = "Right"
+turns = 2
+sprinkler = "Center"
+distance = 1
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 0
+
+["Clover"]
+pattern = "Stationary"
+size = "S"
+width = 1
+camera = "None"
+turns = 1
+sprinkler = "Center"
+distance = 1
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 0
+
+["Spider"]
+pattern = "CornerXSnake"
+size = "M"
+width = 1
+camera = "None"
+turns = 1
+sprinkler = "Upper Left"
+distance = 6
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Strawberry"]
+pattern = "CornerXSnake"
+size = "M"
+width = 1
+camera = "Right"
+turns = 2
+sprinkler = "Upper Right"
+distance = 6
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Bamboo"]
+pattern = "CornerXSnake"
+size = "M"
+width = 3
+camera = "Left"
+turns = 2
+sprinkler = "Upper Left"
+distance = 4
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Pineapple"]
+pattern = "CornerXSnake"
+size = "M"
+width = 1
+camera = "None"
+turns = 1
+sprinkler = "Upper Left"
+distance = 8
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Stump"]
+pattern = "Stationary"
+size = "S"
+width = 1
+camera = "None"
+turns = 1
+sprinkler = "Center"
+distance = 1
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 0
+
+["Cactus"]
+pattern = "Stationary"
+size = "S"
+width = 1
+camera = "None"
+turns = 1
+sprinkler = "Center"
+distance = 1
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 0
+
+["Pumpkin"]
+pattern = "CornerXSnake"
+size = "M"
+width = 5
+camera = "Right"
+turns = 2
+sprinkler = "Right"
+distance = 8
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Pine Tree"]
+pattern = "CornerXSnake"
+size = "M"
+width = 3
+camera = "Left"
+turns = 2
+sprinkler = "Upper Left"
+distance = 7
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 0
+
+["Rose"]
+pattern = "CornerXSnake"
+size = "M"
+width = 1
+camera = "Left"
+turns = 4
+sprinkler = "Lower Right"
+distance = 10
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Mountain Top"]
+pattern = "CornerXSnake"
+size = "M"
+width = 3
+camera = "Left"
+turns = 4
+sprinkler = "Lower Left"
+distance = 5
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 0
+
+["Coconut"]
+pattern = "CornerXSnake"
+size = "M"
+width = 3
+camera = "Right"
+turns = 2
+sprinkler = "Right"
+distance = 6
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 1
+
+["Pepper"]
+pattern = "CornerXSnake"
+size = "M"
+width = 5
+camera = "None"
+turns = 1
+sprinkler = "Upper Right"
+distance = 7
+percent = 95
+gathertime = 10
+convert = "Walk"
+drift = 0
+shiftlock = 0
+invertFB = 0
+invertLR = 0
