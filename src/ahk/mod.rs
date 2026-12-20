@@ -7,7 +7,7 @@ pub mod lexer;
 pub mod parser;
 pub mod send;
 
-pub use interp::{Host, Interp, Interrupted, Value};
+pub use interp::{unknown_calls, Host, Interp, Value};
 pub use parser::Program;
 
 use anyhow::{Context, Result};
@@ -62,8 +62,11 @@ mod tests {
             Ok(matches!(name, "nm_gotoramp" | "nm_gotocannon" | "nm_reset" | "click" | "mousemove" | "nm_camerarotation")
                 .then(Value::default))
         }
+    }
+
+    impl Mock {
         fn knows(&self, name: &str) -> bool {
-            matches!(name, "nm_gotoramp" | "nm_gotocannon" | "nm_reset" | "click" | "mousemove" | "nm_camerarotation")
+            crate::game::HOST_FUNCS.contains(&name)
         }
     }
 
@@ -97,7 +100,8 @@ mod tests {
                     continue;
                 }
             };
-            let unknown = interp::unknown_calls(&prog, &Mock::default());
+            let mock = Mock::default();
+            let unknown = interp::unknown_calls(&prog, &|n| mock.knows(n));
             if !unknown.is_empty() {
                 failures.push(format!("{name}: unknown functions {unknown:?}"));
             }

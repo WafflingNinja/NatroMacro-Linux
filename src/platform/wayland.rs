@@ -233,7 +233,7 @@ impl Hyprland {
             .map(std::path::PathBuf::from)
             .find(|p| p.exists())
             .ok_or_else(|| anyhow!("hyprland socket not found"))?;
-        let mut h = Hyprland { sock, sc: None };
+        let h = Hyprland { sock, sc: None };
         h.request("j/version")?;
         Ok(h)
     }

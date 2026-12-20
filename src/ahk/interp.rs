@@ -83,16 +83,6 @@ impl Value {
     }
 }
 
-/// Raised to unwind a script when the macro is stopped/reset.
-#[derive(Debug)]
-pub struct Interrupted;
-impl fmt::Display for Interrupted {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "interrupted")
-    }
-}
-impl std::error::Error for Interrupted {}
-
 pub trait Host {
     /// AHK Send syntax.
     fn send(&mut self, keys: &str) -> Result<()>;
@@ -103,8 +93,6 @@ pub trait Host {
     fn tick(&mut self) -> Result<()>;
     /// Game-specific functions (nm_gotoRamp, Click, ...). Ok(None) = unknown.
     fn call(&mut self, name: &str, args: &[Value]) -> Result<Option<Value>>;
-    /// Names `call` understands (for static validation).
-    fn knows(&self, name: &str) -> bool;
 }
 
 enum Flow {
@@ -137,7 +125,7 @@ pub fn is_builtin(name: &str) -> bool {
 }
 
 /// Every function a program calls that nobody defines.
-pub fn unknown_calls(p: &Program, host: &dyn Host) -> Vec<String> {
+pub fn unknown_calls(p: &Program, known: &dyn Fn(&str) -> bool) -> Vec<String> {
     fn ex(e: &Expr, out: &mut Vec<String>) {
         match e {
             Expr::Call(n, a) => {
@@ -207,7 +195,7 @@ pub fn unknown_calls(p: &Program, host: &dyn Host) -> Vec<String> {
     }
     out.sort();
     out.dedup();
-    out.retain(|n| !is_builtin(n) && !p.funcs.contains_key(n) && !host.knows(n));
+    out.retain(|n| !is_builtin(n) && !p.funcs.contains_key(n) && !known(n));
     out
 }
 
@@ -225,10 +213,12 @@ impl<'h> Interp<'h> {
         self.globals.insert(name.to_ascii_lowercase(), v);
     }
 
+    #[allow(dead_code)]
     pub fn set_str(&mut self, name: &str, v: &str) {
         self.set(name, Value::Str(v.to_string()));
     }
 
+    #[allow(dead_code)]
     pub fn set_num(&mut self, name: &str, v: f64) {
         self.set(name, Value::from_f(v, true));
     }
@@ -240,7 +230,6 @@ impl<'h> Interp<'h> {
         match self.block(&p.body) {
             Ok(_) => Ok(()),
             Err(e) if e.is::<ExitApp>() => Ok(()),
-            Err(e) if e.is::<Interrupted>() => Err(e),
             Err(e) => Err(e.context(format!("script line {}", self.line))),
         }
     }

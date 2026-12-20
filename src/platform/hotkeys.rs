@@ -70,7 +70,7 @@ extern "C" fn on_usr1(_: libc::c_int) {
 pub fn install_signals(tx: Sender<Hotkey>) {
     unsafe {
         SIG_TX = Some(tx.clone());
-        libc::signal(libc::SIGUSR1, on_usr1 as libc::sighandler_t);
+        libc::signal(libc::SIGUSR1, on_usr1 as *const () as libc::sighandler_t);
     }
     let _ = ctrlc::set_handler(move || {
         let _ = tx.send(Hotkey::Stop);

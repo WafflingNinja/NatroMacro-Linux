@@ -92,6 +92,16 @@ impl X11 {
                 }
             }
         }
+        if out.is_empty() {
+            // bare X server without a window manager (e.g. Xvfb/gamescope): top-level
+            // children of the root that carry a WM_CLASS
+            for c in self.conn.query_tree(self.root)?.reply()?.children {
+                let cls = self.conn.get_property(false, c, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 1)?.reply()?;
+                if cls.value_len > 0 {
+                    out.push(c);
+                }
+            }
+        }
         Ok(out)
     }
 

@@ -35,6 +35,7 @@ impl Image {
         self.get(x as u32, y as u32) & 0xFF_FFFF
     }
 
+    #[allow(dead_code)]
     pub fn crop(&self, x: u32, y: u32, w: u32, h: u32) -> Image {
         let w = w.min(self.w.saturating_sub(x));
         let h = h.min(self.h.saturating_sub(y));
@@ -142,6 +143,7 @@ impl Search {
         self.instances = n;
         self
     }
+    #[allow(dead_code)]
     pub fn trans(mut self, c: u32) -> Self {
         self.trans = Some(c);
         self

@@ -41,6 +41,7 @@ pub struct Window {
     pub class: String,
     pub pid: Option<u32>,
     pub cmdline: String,
+    #[allow(dead_code)]
     pub backend: &'static str,
 }
 
@@ -122,6 +123,7 @@ pub trait Input: Send {
     fn key(&mut self, code: u16, down: bool) -> Result<()>;
     fn move_to(&mut self, x: i32, y: i32) -> Result<()>;
     fn button(&mut self, b: Button, down: bool) -> Result<()>;
+    #[allow(dead_code)]
     fn wheel(&mut self, clicks: i32) -> Result<()>;
 }
 

@@ -23,7 +23,7 @@ pub fn parse_send(s: &str) -> Result<Vec<SendOp>> {
     let mut ops = Vec::new();
     let mut mods: Vec<u16> = Vec::new();
     let mut i = 0;
-    let mut emit = |ops: &mut Vec<SendOp>, mods: &mut Vec<u16>, op: SendOp| {
+    let emit = |ops: &mut Vec<SendOp>, mods: &mut Vec<u16>, op: SendOp| {
         let m = std::mem::take(mods);
         for &k in &m {
             ops.push(SendOp::Down(k));
