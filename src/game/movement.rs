@@ -158,7 +158,8 @@ impl Macro {
     pub fn goto_cannon(&mut self) -> Result<()> {
         let k = self.cfg.keys.clone();
         self.park_mouse()?;
-        for _attempt in 0..10 {
+        for attempt in 1..=10 {
+            log::debug!("cannon: attempt {attempt}");
             self.send(&format!("{{{} down}}{{{} down}}", k.space, k.right))?;
             self.sleep(100.0)?;
             self.send(&format!("{{{} up}}", k.space))?;
@@ -175,6 +176,7 @@ impl Macro {
                 self.check()?;
             }
             self.send(&format!("{{{} up}}", k.right))?;
+            log::debug!("cannon: prompt seen while walking right: {success} ({:.1}s)", start.elapsed().as_secs_f64());
             if success {
                 // make sure we did not overrun the cannon
                 for i in 0..10 {
@@ -184,6 +186,7 @@ impl Macro {
                     }
                     self.sleep(500.0)?;
                     if self.cannon_visible()? {
+                        log::debug!("cannon: confirmed after {i} step(s) back");
                         return Ok(());
                     }
                     self.walk_keys(1.5, &k.left, None)?;
