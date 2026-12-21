@@ -71,9 +71,33 @@ enum Cmd {
     Stop,
 }
 
+fn runtime_dir() -> PathBuf {
+    std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir)
+}
+
 fn pidfile() -> PathBuf {
-    let base = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("natro-linux.pid")
+    runtime_dir().join("natro-linux.pid")
+}
+
+/// Log of the current `natro run`, read by tools/overlay.qml.
+static RUN_LOG: std::sync::OnceLock<std::sync::Mutex<std::fs::File>> = std::sync::OnceLock::new();
+
+/// env_logger target: stderr, plus the run log once `run` has opened it.
+struct LogTee;
+
+impl std::io::Write for LogTee {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        std::io::stderr().write_all(buf)?;
+        if let Some(f) = RUN_LOG.get() {
+            if let Ok(mut f) = f.lock() {
+                let _ = f.write_all(buf);
+            }
+        }
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        std::io::stderr().flush()
+    }
 }
 
 fn signal_running(sig: i32) -> Result<()> {
@@ -96,6 +120,7 @@ fn main() -> Result<()> {
     };
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(level))
         .format_target(false)
+        .target(env_logger::Target::Pipe(Box::new(LogTee)))
         .init();
 
     match cli.cmd.unwrap_or(Cmd::Run { wait: false }) {
@@ -168,6 +193,12 @@ fn main() -> Result<()> {
 fn run(config: Option<PathBuf>, wait: bool) -> Result<()> {
     let cfg = Config::load(config.as_ref())?;
     let _ = std::fs::write(pidfile(), std::process::id().to_string());
+    match std::fs::File::create(runtime_dir().join("natro-linux.log")) {
+        Ok(f) => {
+            let _ = RUN_LOG.set(std::sync::Mutex::new(f));
+        }
+        Err(e) => log::warn!("cannot write run log: {e}"),
+    }
     let (tx, rx) = mpsc::channel::<Hotkey>();
     hotkeys::install_signals(tx.clone());
     if cfg.platform.hotkeys {
