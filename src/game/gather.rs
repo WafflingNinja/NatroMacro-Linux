@@ -100,9 +100,8 @@ impl Macro {
             self.sleep(d as f64)?;
             self.send(&format!("{{{}}}{{{} up}}", k.slot1, k.space))?;
             self.sleep(500.0)?;
-            let (w, h) = (self.w(), self.h());
-            let img = self.capture(w - 356, h - 326, 340, 300)?;
-            if vision::find(&img, bm("standing"), &Search::var(20)).is_some() {
+            let img = self.sprinkler_message_area()?;
+            if standing_message(&img) {
                 JUMP_DELAY.store(d.saturating_sub(50).max(100), Ordering::Relaxed);
             } else if vision::find(&img, bm("thisclose"), &Search::var(20)).is_some() {
                 JUMP_DELAY.store((d + 50).min(500), Ordering::Relaxed);
@@ -118,6 +117,12 @@ impl Macro {
     }
 
     /// Walk to the sprinkler spot and place sprinkler(s) (nm_setSprinkler).
+    /// Bottom-right corner where BSS shows sprinkler messages, down to the client's bottom edge.
+    fn sprinkler_message_area(&mut self) -> Result<vision::Image> {
+        let (w, h) = (self.w(), self.h());
+        self.capture(w - 356, h - 326, 340, 326)
+    }
+
     pub fn set_sprinkler(&mut self, field: &str, loc: &str, dist: u32) -> Result<()> {
         let kind = self.cfg.settings.sprinkler.to_ascii_lowercase();
         if kind == "none" {
@@ -144,7 +149,13 @@ impl Macro {
             self.sleep(1000.0)?;
         }
         if kind == "supreme" || kind == "basic" {
-            return self.tap(&k.slot1, 1);
+            self.tap(&k.slot1, 1)?;
+            self.sleep(500.0)?;
+            if standing_message(&self.sprinkler_message_area()?) {
+                // travel missed the field (e.g. the cannon did not fire): don't gather in the air
+                anyhow::bail!("not in {field} after travel - resetting and traveling again");
+            }
+            return Ok(());
         }
         self.jump_sprinkler(true)?;
         let vert_in = if upper { &k.back } else { &k.forward };
@@ -419,9 +430,30 @@ impl Macro {
     }
 }
 
+/// BSS's red "You must be standing in a field to build a Sprinkler" message is visible.
+/// Only the text rows of the upstream bitmap are matched: the red box BSS draws is one row
+/// shorter below the text in a windowed client than in upstream's capture.
+fn standing_message(img: &vision::Image) -> bool {
+    let b = bm("standing");
+    vision::find(img, &b.crop(0, 0, b.w, b.h - 1), &Search::var(20)).is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn fixture(name: &str) -> vision::Image {
+        let p = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
+        vision::Image::from_png(&std::fs::read(p).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn detects_not_in_field_message_from_a_live_capture() {
+        // bottom-right of a 1880x1001 Sober client after the cannon misfired (real capture)
+        assert!(standing_message(&fixture("not-in-field-1880x1001.png")));
+        assert!(!standing_message(&fixture("in-field-1880x1001.png")));
+    }
+
     #[test]
     fn every_field_has_paths() {
         for f in crate::config::FIELDS {
