@@ -44,8 +44,8 @@ pub fn parse_server(link: &str) -> Option<ServerLink> {
 
 pub fn deeplink(s: &ServerLink) -> String {
     match s {
-        ServerLink::Public => format!("roblox://placeID={BSS_PLACE_ID}"),
-        ServerLink::LinkCode(c) => format!("roblox://placeID={BSS_PLACE_ID}&linkcode={c}"),
+        ServerLink::Public => format!("roblox://experiences/start?placeId={BSS_PLACE_ID}"),
+        ServerLink::LinkCode(c) => format!("roblox://experiences/start?placeId={BSS_PLACE_ID}&linkCode={c}"),
         ServerLink::ShareCode(c) => format!("roblox://navigation/share_links?code={c}&type=Server"),
     }
 }
@@ -312,6 +312,10 @@ mod tests {
             Some(ServerLink::ShareCode(code.into()))
         );
         assert_eq!(parse_server("https://example.com"), None);
-        assert_eq!(deeplink(&ServerLink::Public), "roblox://placeID=1537690962");
+        assert_eq!(deeplink(&ServerLink::Public), "roblox://experiences/start?placeId=1537690962");
+        assert_eq!(
+            deeplink(&ServerLink::LinkCode("abc".into())),
+            "roblox://experiences/start?placeId=1537690962&linkCode=abc"
+        );
     }
 }
