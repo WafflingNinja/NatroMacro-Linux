@@ -189,10 +189,20 @@ impl Macro {
     /// Count matches of any bitmap in `group`; true when one reaches `need`.
     fn group_hits(&mut self, x: i32, y: i32, w: i32, h: i32, group: &str, var: u8, need: usize) -> Result<bool> {
         let img = self.capture(x, y, w, h)?;
+        let mut best = 0;
         for k in bm_group(group) {
-            if vision::image_search(&img, k, &Search::var(var).instances(need)).len() >= need {
+            let n = vision::image_search(&img, k, &Search::var(var).instances(need)).len();
+            if n >= need {
+                log::debug!("{group}: {n}/{need} hits");
                 return Ok(true);
             }
+            best = best.max(n);
+        }
+        log::debug!("{group}: best {best}/{need} hits");
+        if let Some(dir) = std::env::var_os("NATRO_DUMP") {
+            // debugging aid: keep what the detector saw when it failed
+            let p = std::path::Path::new(&dir).join(format!("{group}-{}.png", now_unix()));
+            let _ = img.to_png().map(|b| std::fs::write(p, b));
         }
         Ok(false)
     }
@@ -225,18 +235,39 @@ impl Macro {
         Ok(found)
     }
 
+    /// Which way the camera looks at our hive, as the number of RotRight taps that turn it to
+    /// face the hive (the pose every path starts from). The upstream bitmaps match the shadowed
+    /// floor seen when facing away (turn 4). On a hive whose floor is covered by stickers they
+    /// rarely match, but the lit floor in front of the hive does show when the camera already
+    /// faces the hive (turn 0); facing away shows grass and paths, which never pass that test.
+    fn hive_view(&mut self, need: usize) -> Result<Option<u32>> {
+        let (w, h) = (self.w(), self.h());
+        if self.group_hits(0, 3 * h / 4, w, h / 4, "hive", 4, need)? {
+            return Ok(Some(4));
+        }
+        let f = hive_floor_fraction(&self.capture(0, 3 * h / 4, w, h / 4)?);
+        log::debug!("hive: floor colour {:.2}", f);
+        if let Some(dir) = std::env::var_os("NATRO_DUMP") {
+            let p = std::path::Path::new(&dir).join(format!("view-{}-{:.2}.png", now_unix(), f));
+            let _ = self.capture(0, 0, w, h).and_then(|i| i.to_png()).map(|b| std::fs::write(p, b));
+        }
+        Ok((f >= HIVE_FLOOR_MIN).then_some(0))
+    }
+
     /// Rotate until the hive is in view behind the player (nm_SetHiveCameraDirection).
     fn set_hive_camera_direction(&mut self, rotations: u32) -> Result<bool> {
         let k = self.cfg.keys.clone();
-        let (w, h) = (self.w(), self.h());
+        let w = self.w();
         let need = (w as usize * w as usize / 3200).max(1);
         let max = 8 / rotations * 2;
         let mut hivedown = false;
         for i in 1..=max {
             self.sleep(250.0 + self.cfg.settings.key_delay as f64)?;
-            if self.group_hits(0, 3 * h / 4, w, h / 4, "hive", 4, need)? {
+            if let Some(turn) = self.hive_view(need)? {
                 self.hive_confirmed = true;
-                self.tap(&k.rot_right, 4)?;
+                if turn > 0 {
+                    self.tap(&k.rot_right, turn)?;
+                }
                 if hivedown {
                     self.tap(&k.rot_up, 1)?;
                 }
@@ -650,9 +681,49 @@ impl Macro {
     }
 }
 
+/// Measured on live captures: decorated hive floor 0.11-0.24, camera facing away 0.00.
+const HIVE_FLOOR_MIN: f64 = 0.08;
+
+/// Share of pixels with the hive floor's colour (every upstream day/night/gifted floor
+/// bitmap is honey brown-yellow with g ~ 0.7 r and little blue; grass and paths are not).
+fn hive_floor_fraction(img: &vision::Image) -> f64 {
+    if img.px.is_empty() {
+        return 0.0;
+    }
+    let floor = img
+        .px
+        .iter()
+        .filter(|&&p| {
+            let (r, g, b) = ((p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
+            r >= 100 && b * 3 <= r && g * 10 >= r * 6 && g * 100 <= r * 92
+        })
+        .count();
+    floor as f64 / img.px.len() as f64
+}
+
 #[cfg(test)]
 mod tests {
-    use super::backpack_percent;
+    use super::{backpack_percent, hive_floor_fraction, HIVE_FLOOR_MIN};
+    use crate::vision::{bm, Image};
+
+    fn fixture(name: &str) -> Image {
+        let p = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
+        Image::from_png(&std::fs::read(p).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn hive_floor_seen_through_stickers_but_not_when_facing_away() {
+        // bottom quarter of real captures right after a reset, hive floor covered by stickers
+        assert!(hive_floor_fraction(&fixture("hive-floor-stickers-bottom-quarter.png")) >= HIVE_FLOOR_MIN);
+        assert!(hive_floor_fraction(&fixture("hive-facing-away-bottom-quarter.png")) < 0.01);
+    }
+
+    #[test]
+    fn every_upstream_hive_floor_bitmap_counts_as_floor() {
+        for n in ["day", "day-gifted", "day-altUI", "night", "night-gifted", "night-altUI", "noshadow-day", "noshadow-gifted", "noshadow-night"] {
+            assert!(hive_floor_fraction(bm(&format!("hive.{n}"))) > 0.9, "hive.{n}");
+        }
+    }
     #[test]
     fn backpack_colours() {
         assert_eq!(backpack_percent(0xF70017), 100);
