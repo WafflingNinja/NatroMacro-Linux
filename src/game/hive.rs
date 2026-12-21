@@ -168,7 +168,11 @@ impl Macro {
     fn at_hive(&mut self) -> Result<bool> {
         self.activate()?;
         let (w, oy) = (self.w(), self.offset_y());
-        Ok(self.find(w / 2 - 150, oy + 40, 350, 60, "colhey", Search::var(5))?.is_some())
+        if self.find(w / 2 - 150, oy + 40, 350, 60, "colhey", Search::var(5))?.is_some() {
+            return Ok(true);
+        }
+        // with pollen in the bag BSS shows "E Make Honey" instead of the colhey banner
+        self.confirm_at_hive()
     }
 
     /// "Make Honey" / "Collect Pollen" prompt visible (nm_ConfirmAtHive).
@@ -364,7 +368,17 @@ impl Macro {
                 }
             }
             self.sleep(2000.0 + 1000.0 * attempt as f64)?;
-            if !self.at_hive()? && self.detect_spawn()? {
+            // the hive prompt can appear a moment after the respawn
+            let mut home = false;
+            for _ in 0..15 {
+                if self.at_hive()? {
+                    home = true;
+                    break;
+                }
+                self.sleep(200.0)?;
+            }
+            log::debug!("reset: hive prompt {}", if home { "seen" } else { "not seen" });
+            if !home && self.detect_spawn()? {
                 self.sleep(500.0)?;
                 self.park_mouse()?;
                 let zo = self.cfg.keys.zoom_out.clone();
